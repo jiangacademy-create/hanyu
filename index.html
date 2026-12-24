@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#1d5fc2">
+<title>Хятад үгийн шалгалт</title>
+<style>
+  :root {
+    --sky: #1d5fc2;
+    --sky-deep: #15469a;
+    --mist: #eaf2fc;
+    --ink: #13294b;
+    --muted: #50627f;
+    --line: #b9cce6;
+    --gold: #ffc83d;
+    --right: #0b7a53;
+    --right-bg: #e0f5ec;
+    --wrong: #c42b2b;
+    --wrong-bg: #fdeaea;
+    --kai: "Kaiti SC", STKaiti, KaiTi, "Noto Serif SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", serif;
+    --zh: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    display: flex; flex-direction: column;
+    background: var(--mist); color: var(--ink);
+    font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  h1, h2, p { margin: 0; }
+  main { flex: 1; width: 100%; display: flex; flex-direction: column; }
+  footer { padding: 14px 20px calc(14px + env(safe-area-inset-bottom)); text-align: center; font-size: 14px; color: var(--muted); }
+  .wrap { width: 100%; max-width: 520px; margin: 0 auto; padding-left: 20px; padding-right: 20px; }
+  .band { background: var(--sky); color: #fff; }
+
+  .btn { display: block; width: 100%; min-height: 54px; padding: 12px 20px; border: 0; border-radius: 12px; font-weight: 650; font-size: 18px; }
+  .btn-main { background: var(--sky); color: #fff; }
+  .btn-main:active { background: var(--sky-deep); }
+  .btn-main:disabled { background: #cfdced; color: #5a6c88; cursor: default; }
+  .btn-plain { background: #fff; color: var(--sky-deep); border: 2px solid var(--line); }
+
+  /* 田字格 */
+  .word { display: flex; flex-wrap: wrap; justify-content: center; }
+  .cell {
+    --s: min(128px, calc((min(100vw, 520px) - 48px) / var(--n)));
+    width: var(--s); height: var(--s);
+    display: grid; place-items: center;
+    font-family: var(--kai); font-size: calc(var(--s) * .76); line-height: 1; color: var(--ink);
+    border: 2px solid var(--sky-deep); margin: -1px;
+    background:
+      repeating-linear-gradient(90deg, #a9c4e8 0 5px, transparent 5px 10px) 0 50% / 100% 1px no-repeat,
+      repeating-linear-gradient(0deg, #a9c4e8 0 5px, transparent 5px 10px) 50% 0 / 1px 100% no-repeat,
+      #fff;
+  }
+  .word-long { background: #fff; color: var(--ink); padding: 16px 20px; font: 30px/1.35 var(--kai); text-align: center; border: 2px solid var(--sky-deep); overflow-wrap: anywhere; }
+
+  /* 开始 */
+  .start-band { padding: 40px 0 36px; }
+  .start-band .word { margin-bottom: 24px; }
+  .start-band h1 { font-size: 28px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+  .start-band p { text-align: center; margin-top: 8px; }
+  .form { padding-top: 28px; padding-bottom: 12px; }
+  .form label { display: block; font-weight: 650; margin-bottom: 8px; }
+  .field { width: 100%; padding: 13px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-size: 18px; }
+  .field:focus { outline: none; border-color: var(--sky); }
+  .form .btn { margin-top: 16px; }
+  .err { color: var(--wrong); margin-top: 8px; }
+
+  /* 答题 */
+  .quiz-band { padding: 14px 0 26px; }
+  .progress { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; font-variant-numeric: tabular-nums; }
+  .track { flex: 1; height: 8px; border-radius: 4px; background: var(--sky-deep); overflow: hidden; }
+  .fill { height: 100%; width: 0; background: var(--gold); transition: width .25s; }
+  .quiz-band .word { min-height: 128px; align-items: center; align-content: center; }
+  .options { display: grid; gap: 12px; padding-top: 22px; }
+  .opt {
+    position: relative; scroll-margin: 16px 0 150px; width: 100%; min-height: 58px; padding: 12px 48px;
+    background: #fff; border: 2px solid var(--line); border-radius: 12px;
+    font-size: 19px; line-height: 1.3; text-align: center; overflow-wrap: anywhere;
+  }
+  .opt:disabled { color: var(--ink); opacity: 1; cursor: default; }
+  .opt:active:not(:disabled) { border-color: var(--sky); }
+  .opt.dim { color: var(--muted); }
+  .opt.right { background: var(--right-bg); border-color: var(--right); color: #075c3e; font-weight: 650; }
+  .opt.wrong { background: var(--wrong-bg); border-color: var(--wrong); color: #9c1f1f; font-weight: 650; }
+  .opt.answer { border-color: transparent; font-weight: 650; color: #075c3e; }
+  .mark { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 24px; font-weight: 800; line-height: 1; }
+  .ring { position: absolute; left: -7px; top: -7px; width: calc(100% + 14px); height: calc(100% + 14px); overflow: visible; pointer-events: none; }
+  .ring path { fill: none; stroke: var(--right); stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .ring path { animation: draw .45s ease-out; }
+  @keyframes draw { from { clip-path: inset(-10% 100% -10% -10%); } to { clip-path: inset(-10%); } }
+  .action { position: sticky; bottom: 0; background: var(--mist); padding-top: 12px; padding-bottom: 10px; margin-top: auto; }
+  .say { min-height: 27px; margin-bottom: 8px; text-align: center; font-weight: 650; }
+  .say.ok { color: var(--right); } .say.no { color: var(--wrong); }
+
+  /* 成绩 */
+  .res-band { padding: 26px 0 24px; }
+  .res-band h1 { font-size: 26px; line-height: 1.25; overflow-wrap: anywhere; }
+  .rates { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  .rates dt { font-size: 15px; } .rates dd { margin: 0; }
+  .rates .num { font-size: 40px; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  dl { margin: 0; }
+  .split { display: flex; height: 12px; margin-top: 16px; border-radius: 6px; overflow: hidden; background: #ff9d94; }
+  .split i { background: #6fe0b1; }
+  .missed { padding-top: 24px; }
+  .missed h2 { font-size: 20px; margin-bottom: 6px; }
+  .missed ul { list-style: none; margin: 0; padding: 0; }
+  .missed li { padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  .missed .zh { font: 28px/1.3 var(--kai); }
+  .bad { color: var(--wrong); } .good { color: var(--right); font-weight: 650; }
+  .res-actions { display: grid; gap: 12px; padding-top: 24px; padding-bottom: 8px; }
+
+  /* 老师页面 */
+  .teacher { font-family: system-ui, -apple-system, "Segoe UI", var(--zh); }
+  .teacher .wrap { max-width: 720px; }
+  .teacher .band { padding: 28px 0; }
+  .teacher h1 { font-size: 26px; }
+  .teacher h2 { font-size: 19px; margin: 28px 0 6px; }
+  .hint { color: var(--muted); font-size: 15px; margin-bottom: 10px; }
+  .teacher textarea { min-height: 200px; resize: vertical; line-height: 1.6; font-size: 17px; }
+  .note { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #fff3d1; color: #5b4100; overflow-wrap: anywhere; }
+  .note.stop { background: var(--wrong-bg); color: #8f1d1d; }
+  .preview { max-height: 320px; overflow: auto; background: #fff; border: 2px solid var(--line); border-radius: 12px; }
+  .preview table { width: 100%; border-collapse: collapse; }
+  .preview td { padding: 8px 14px; border-bottom: 1px solid #dde8f5; overflow-wrap: anywhere; }
+  .preview td:first-child { width: 40%; font-family: var(--zh); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  #link { min-height: 88px; font-size: 14px; word-break: break-all; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<footer>Хятад хэлний багш Jiang xueni</footer>
+<noscript>JavaScript идэвхжүүлнэ үү.</noscript>
+
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+
+  /* ---------- 小工具 ---------- */
+  // 只用 textContent 写入文字，词表和姓名不会被当成代码执行
+  function el(tag, props) {
+    var n = document.createElement(tag), p = props || {};
+    Object.keys(p).forEach(function (k) {
+      if (k === 'class') n.className = p[k];
+      else if (k === 'text') n.textContent = p[k];
+      else if (k === 'on') Object.keys(p.on).forEach(function (e) { n.addEventListener(e, p.on[e]); });
+      else if (k in n && k !== 'list') n[k] = p[k];
+      else n.setAttribute(k, p[k]);
+    });
+    for (var i = 2; i < arguments.length; i++) if (arguments[i]) n.appendChild(arguments[i]);
+    return n;
+  }
+  function show() {
+    app.textContent = '';
+    for (var i = 0; i < arguments.length; i++) app.appendChild(arguments[i]);
+    window.scrollTo(0, 0);
+  }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function norm(s) { return s.replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function store(area, key, val) {
+    try {
+      var s = window[area];
+      if (val === undefined) return s.getItem(key);
+      if (val === null) s.removeItem(key); else s.setItem(key, val);
+    } catch (e) { return null; }
+  }
+  function copyText(text, done) {
+    function old() {
+      var t = el('textarea', { value: text, readOnly: true });
+      t.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+      document.body.appendChild(t); t.focus(); t.select(); t.setSelectionRange(0, text.length);
+      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(t); done(ok);
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, old);
+    else old();
+  }
+
+  /* ---------- 词表 <-> 链接 ----------
+     西里尔字母 1 字节，汉字 3 字节，末尾带校验码：链接被截断时能发现 */
+  var CYR = 'ӨөҮүЁё';
+  for (var c = 0x410; c <= 0x44F; c++) CYR += String.fromCharCode(c);
+  function checksum(b) { var h = 7; b.forEach(function (x) { h = (h * 31 + x) % 65521; }); return h; }
+  function encode(title, words) {
+    var text = [title].concat(words.map(function (w) { return w.zh + '\t' + w.mn; })).join('\n'), b = [];
+    for (var i = 0; i < text.length; i++) {
+      var code = text.charCodeAt(i), k = CYR.indexOf(text[i]);
+      if (code < 128) b.push(code);
+      else if (k >= 0) b.push(128 + k);
+      else b.push(255, code >> 8, code & 255);
+    }
+    var h = checksum(b); b.push(h >> 8, h & 255);
+    var s = btoa(b.map(function (x) { return String.fromCharCode(x); }).join(''));
+    return s.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '0'; // 固定以 0 结尾，避免聊天软件吃掉末尾符号
+  }
+  function decode(s) {
+    try {
+      if (s.slice(-1) !== '0') return null;
+      var bin = atob(s.slice(0, -1).replace(/-/g, '+').replace(/_/g, '/')), b = [], out = '';
+      for (var i = 0; i < bin.length; i++) b.push(bin.charCodeAt(i));
+      var lo = b.pop(), hi = b.pop();
+      if (checksum(b) !== hi * 256 + lo) return null;
+      for (i = 0; i < b.length; i++) {
+        if (b[i] < 128) out += String.fromCharCode(b[i]);
+        else if (b[i] === 255) { out += String.fromCharCode(b[i + 1] * 256 + b[i + 2]); i += 2; }
+        else out += CYR[b[i] - 128];
+      }
+      var lines = out.split('\n'), title = lines.shift();
+      var words = lines.map(function (l) { var p = l.split('\t'); return { zh: p[0], mn: p[1] }; });
+      return words.length && !lacking(words).length ? { title: title, words: words } : null;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- 出题 ---------- */
+  // 干扰项：来自同一词表，互不相同，且不会是这个中文词的另一个正确翻译
+  function distractors(word, words) {
+    var seen = {};
+    words.forEach(function (w) { if (w.zh === word.zh) seen['=' + norm(w.mn)] = 1; });
+    return shuffle(words).filter(function (w) {
+      var k = '=' + norm(w.mn); if (seen[k]) return false; seen[k] = 1; return true;
+    }).map(function (w) { return w.mn; });
+  }
+  function lacking(words) { return words.filter(function (w) { return distractors(w, words).length < 3; }); }
+  function makeQuiz(words) {
+    return shuffle(words).map(function (w) {
+      return { zh: w.zh, mn: w.mn, opts: shuffle([w.mn].concat(distractors(w, words).slice(0, 3))), pick: null };
+    });
+  }
+
+  function wordView(zh) {
+    var chars = Array.from(zh.replace(/\s+/g, ''));
+    if (chars.length > 10) return el('div', { class: 'word' }, el('div', { class: 'word-long', lang: 'zh-CN', text: zh }));
+    var box = el('div', { class: 'word', lang: 'zh-CN', role: 'img', 'aria-label': zh });
+    chars.forEach(function (ch) {
+      var cell = el('span', { class: 'cell', text: ch });
+      cell.style.setProperty('--n', Math.min(chars.length, 5));
+      box.appendChild(cell);
+    });
+    return box;
+  }
+
+  /* ---------- 学生页面 ---------- */
+  function student(set, key) {
+    var S = { name: '', at: 0, qs: null, done: null };
+    function save() { store('sessionStorage', 'quiz:' + key, JSON.stringify(S)); }
+
+    function start() {
+      var input = el('input', { class: 'field', id: 'name', type: 'text', maxLength: 40, autocomplete: 'off', value: S.name });
+      var err = el('p', { class: 'err', role: 'alert' });
+      var form = el('form', { class: 'wrap form', noValidate: true, on: { submit: function (e) {
+        e.preventDefault();
+        var name = input.value.replace(/\s+/g, ' ').trim();
+        if (!name) { err.textContent = 'Эхлэхийн тулд нэрээ бичнэ үү.'; input.focus(); return; }
+        S.name = name; begin();
+      } } },
+        el('label', { htmlFor: 'name', text: 'Нэрээ бичнэ үү' }), input, err,
+        el('button', { class: 'btn btn-main', type: 'submit', text: 'Эхлэх' }));
+      show(el('div', { class: 'band start-band' }, el('div', { class: 'wrap' },
+        wordView('汉语'),
+        el('h1', { text: set.title || 'Хятад үгийн шалгалт' }),
+        el('p', { text: 'Нийт ' + set.words.length + ' үг. Зөв орчуулгыг сонгоорой.' }))), form);
+    }
+
+    function begin() { S.qs = makeQuiz(set.words); S.at = 0; S.done = null; save(); question(); }
+
+    function question() {
+      var q = S.qs[S.at], last = S.at === S.qs.length - 1;
+      var fill = el('div', { class: 'fill' });
+      var say = el('p', { class: 'say', role: 'status' });
+      var next = el('button', { class: 'btn btn-main', type: 'button', disabled: true, text: last ? 'Дүнгээ харах' : 'Дараагийн үг', on: { click: function () {
+        if (last) { S.done = Date.now(); save(); result(); } else { S.at++; save(); question(); }
+      } } });
+      var btns = q.opts.map(function (o) {
+        return el('button', { class: 'opt', type: 'button', on: { click: function () {
+          if (q.pick !== null) return;
+          q.pick = o; save(); reveal(true);
+        } } }, el('span', { text: o }));
+      });
+      function reveal(focus) {
+        var ok = q.pick === q.mn;
+        btns.forEach(function (b, i) {
+          var o = q.opts[i]; b.disabled = true;
+          if (o === q.pick) {
+            b.classList.add(ok ? 'right' : 'wrong');
+            b.appendChild(el('span', { class: 'mark', text: ok ? '✓' : '✗' }));
+          } else if (o === q.mn) {
+            b.classList.add('answer'); b.appendChild(ring());
+          } else b.classList.add('dim');
+        });
+        say.className = 'say ' + (ok ? 'ok' : 'no');
+        say.textContent = ok ? 'Зөв!' : 'Буруу. Зөв хариултыг дугуйлсан.';
+        fill.style.width = (S.at + 1) / S.qs.length * 100 + '%';
+        next.disabled = false;
+        if (focus) next.focus({ preventScroll: true });
+        btns[q.opts.indexOf(q.mn)].scrollIntoView({ block: 'nearest' }); // 小屏幕上也能看到圈出的答案
+      }
+      fill.style.width = S.at / S.qs.length * 100 + '%';
+      var opts = el('div', { class: 'wrap options' });
+      btns.forEach(function (b) { opts.appendChild(b); });
+      show(el('div', { class: 'band quiz-band' }, el('div', { class: 'wrap' },
+        el('div', { class: 'progress' }, el('div', { class: 'track' }, fill), el('span', { text: (S.at + 1) + ' / ' + S.qs.length })),
+        wordView(q.zh))), opts, el('div', { class: 'wrap action' }, say, next));
+      if (q.pick !== null) reveal(false);
+    }
+
+    function ring() {
+      var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+      s.setAttribute('class', 'ring'); s.setAttribute('viewBox', '0 0 100 100');
+      s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('aria-hidden', 'true');
+      p.setAttribute('d', 'M12 22 C30 3 78 0 93 25 C106 55 84 93 50 96 C18 98 -2 78 3 48 C6 24 30 8 62 7');
+      s.appendChild(p); return s;
+    }
+
+    function pct(n, total) { return Math.round(n / total * 1000) / 10; }
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    function result() {
+      var total = S.qs.length, miss = S.qs.filter(function (q) { return q.pick !== q.mn; }), good = total - miss.length;
+      var p = pct(good, total), w = Math.round((100 - p) * 10) / 10;
+      var d = new Date(S.done);
+      var when = d.getFullYear() + '.' + two(d.getMonth() + 1) + '.' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+
+      function rate(label, num, count) {
+        return el('div', {}, el('dt', { text: label }), el('dd', {}, el('div', { class: 'num', text: num + '%' }), el('div', { text: count + ' үг' })));
+      }
+      var bar = el('i'); bar.style.width = p + '%';
+      var band = el('div', { class: 'band res-band' }, el('div', { class: 'wrap' },
+        el('h1', { text: S.name }),
+        set.title ? el('p', { text: set.title }) : null,
+        el('p', { text: 'Дууссан: ' + when }),
+        el('dl', { class: 'rates' }, rate('Зөв хариулт', p, good), rate('Буруу хариулт', w, miss.length)),
+        el('div', { class: 'split', 'aria-hidden': 'true' }, bar)));
+
+      var list = el('section', { class: 'wrap missed' });
+      if (!miss.length) list.appendChild(el('h2', { text: 'Бүгд зөв. Алдсан үг алга!' }));
+      else {
+        list.appendChild(el('h2', { text: 'Алдсан үгс' }));
+        var ul = el('ul');
+        miss.forEach(function (q) {
+          ul.appendChild(el('li', {}, el('div', { class: 'zh', lang: 'zh-CN', text: q.zh }),
+            el('div', { class: 'bad', text: '✗ Сонгосон: ' + q.pick }),
+            el('div', { class: 'good', text: '✓ Зөв хариулт: ' + q.mn })));
+        });
+        list.appendChild(ul);
+      }
+
+      var text = [S.name].concat(set.title ? [set.title] : [], ['Дууссан: ' + when,
+        'Зөв: ' + good + '/' + total + ' (' + p + '%)', 'Буруу: ' + miss.length + '/' + total + ' (' + w + '%)'],
+        miss.length ? ['', 'Алдсан үгс:'].concat(miss.map(function (q) { return q.zh + ': ✗ ' + q.pick + ' | ✓ ' + q.mn; })) : []).join('\n');
+      var say = el('p', { class: 'say ok', role: 'status' });
+      var actions = el('div', { class: 'wrap res-actions' },
+        el('button', { class: 'btn btn-main', type: 'button', text: 'Дүнгээ хуулах', on: { click: function () {
+          copyText(text, function (ok) {
+            say.className = 'say ' + (ok ? 'ok' : 'no');
+            say.textContent = ok ? 'Хуулсан. Багшдаа илгээгээрэй.' : 'Хуулж чадсангүй. Дэлгэцийн зураг авч илгээгээрэй.';
+          });
+        } } }), say,
+        el('button', { class: 'btn btn-plain', type: 'button', text: 'Дахин хийх', on: { click: function () {
+          S.qs = null; S.done = null; save(); start(); // 回到姓名页，方便换人
+        } } }));
+      show(band, list, actions);
+    }
+
+    try {
+      var old = JSON.parse(store('sessionStorage', 'quiz:' + key));
+      if (old && old.qs) { S = old; return S.done ? result() : question(); }
+    } catch (e) {}
+    start();
+  }
+
+  function broken() {
+    show(el('div', { class: 'band start-band' }, el('div', { class: 'wrap' },
+      el('h1', { text: 'Холбоос бүрэн биш байна' }),
+      el('p', { text: 'Багшаасаа холбоосыг дахин аваарай.' }))));
+  }
+
+  /* ---------- 老师页面 ---------- */
+  var HAN = /[\u3400-\u9fff\uf900-\ufaff]/, CY = /[\u0400-\u04ff]/;
+  function parse(raw) {
+    var words = [], bad = [], seen = {}, dup = 0;
+    // Excel 会给含换行的单元格加引号
+    raw = raw.replace(/\r\n?/g, '\n').replace(/(^|\t|\n)"((?:[^"]|"")*)"(?=\t|\n|$)/g, function (m, a, b) {
+      return a + b.replace(/""/g, '"').replace(/\s+/g, ' ');
+    });
+    raw.split('\n').forEach(function (line, i) {
+      if (!line.trim()) return;
+      var zh, mn;
+      if (line.indexOf('\t') >= 0) {
+        var cells = line.split('\t');
+        zh = cells.filter(function (x) { return HAN.test(x) && !CY.test(x); })[0];
+        mn = cells.filter(function (x) { return CY.test(x) && !HAN.test(x); })[0];
+      } else {
+        var at = line.search(CY);
+        if (at > 0) { zh = line.slice(0, at).replace(/^\s*\d+[.、)]\s*/, '').replace(/[\s,，;；:：=|\-–—(（]+$/, ''); mn = line.slice(at); }
+      }
+      zh = (zh || '').replace(/\s+/g, ' ').trim(); mn = (mn || '').replace(/\s+/g, ' ').trim();
+      if (!HAN.test(zh) || !mn || HAN.test(mn)) {
+        if (!(i === 0 && /中文|汉语|词/.test(line) && !CY.test(line))) bad.push(line.replace(/\t/g, ' ').trim());
+        return;
+      }
+      var k = zh + '\t' + norm(mn);
+      if (seen[k]) { dup++; return; }
+      seen[k] = 1; words.push({ zh: zh, mn: mn });
+    });
+    return { words: words, bad: bad, dup: dup };
+  }
+
+  function teacher() {
+    document.documentElement.lang = 'zh-CN';
+    document.title = '词语检查：生成学生链接';
+    var draft = {}; try { draft = JSON.parse(store('localStorage', 'draft')) || {}; } catch (e) {}
+    var title = el('input', { class: 'field', id: 'title', type: 'text', maxLength: 60, value: draft.title || '', placeholder: '例如：Хичээл 3' });
+    var area = el('textarea', { class: 'field', id: 'words', value: draft.raw || '', spellcheck: false, placeholder: '苹果\tалим\n老师\tбагш\n学校\tсургууль\n水\tус' });
+    var out = el('div', { 'aria-live': 'polite' });
+
+    function refresh() {
+      store('localStorage', 'draft', JSON.stringify({ title: title.value, raw: area.value }));
+      out.textContent = '';
+      var r = parse(area.value);
+      if (!r.words.length && !r.bad.length) return;
+      function note(t, stop) { out.appendChild(el('p', { class: 'note' + (stop ? ' stop' : ''), text: t })); }
+      if (r.bad.length) note('有 ' + r.bad.length + ' 行没认出来，不会出现在题目里：' + r.bad.slice(0, 5).join('；') + (r.bad.length > 5 ? '……' : '') + '。每行需要一个中文词和一个蒙古语翻译。');
+      if (r.dup) note('去掉了 ' + r.dup + ' 行重复的词。');
+      if (r.words.length) {
+        out.appendChild(el('h2', { text: '核对词表（' + r.words.length + ' 个词）' }));
+        var tb = el('tbody');
+        r.words.forEach(function (w) { tb.appendChild(el('tr', {}, el('td', { text: w.zh }), el('td', { lang: 'mn', text: w.mn }))); });
+        out.appendChild(el('div', { class: 'preview' }, el('table', {}, tb)));
+      }
+      if (!r.words.length || lacking(r.words).length) { note('还不能生成链接：至少要有 4 个不同的蒙古语翻译，才够凑出四个选项。', true); return; }
+
+      var url = location.href.split('#')[0] + '#' + encode(title.value.trim(), r.words);
+      var link = el('textarea', { class: 'field', id: 'link', readOnly: true, value: url, 'aria-label': '学生链接', on: { focus: function () { link.select(); } } });
+      var said = el('p', { class: 'say', role: 'status' });
+      out.appendChild(el('h2', { text: '学生链接' }));
+      if (!/^https?:$/.test(location.protocol)) note('现在是在你的电脑上打开的，这个链接别人点不开。把网页发布到网上后，从网上的地址打开本页，再生成链接发给学生。');
+      if (url.length > 4000) note('词比较多，链接很长，有些聊天软件可能会截断。建议分成几份词表。');
+      out.appendChild(link);
+      out.appendChild(el('div', { class: 'row' },
+        el('button', { class: 'btn btn-main', type: 'button', text: '复制链接', on: { click: function () {
+          copyText(url, function (ok) { said.className = 'say ' + (ok ? 'ok' : 'no'); said.textContent = ok ? '已复制，可以发给学生了。' : '没能自动复制，请长按上面的链接手动复制。'; });
+        } } }),
+        el('button', { class: 'btn btn-plain', type: 'button', text: '自己试做', on: { click: function () { window.open(url, '_blank'); } } })));
+      out.appendChild(said);
+    }
+    title.addEventListener('input', refresh); area.addEventListener('input', refresh);
+
+    show(el('div', { class: 'teacher', lang: 'zh-CN' },
+      el('div', { class: 'band' }, el('div', { class: 'wrap' }, el('h1', { text: '生成学生链接' }), el('p', { text: '粘贴词表，复制链接，发给学生。' }))),
+      el('div', { class: 'wrap' },
+        el('h2', {}, el('label', { htmlFor: 'words', text: '词表' })),
+        el('p', { class: 'hint', text: '从 Excel 选中"中文、蒙古语"两列，复制后粘贴到这里。也可以直接输入，每行一个词。' }), area,
+        el('h2', {}, el('label', { htmlFor: 'title', text: '标题（可不填）' })),
+        el('p', { class: 'hint', text: '学生开始时会看到，成绩里也会写上，方便你分清是哪一课。' }), title,
+        out)));
+    refresh();
+  }
+
+  /* ---------- 入口 ---------- */
+  function route() {
+    var key = location.hash.slice(1);
+    if (!key) return teacher();
+    document.documentElement.lang = 'mn';
+    document.title = 'Хятад үгийн шалгалт';
+    var set = decode(key);
+    if (set) student(set, key); else broken();
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
